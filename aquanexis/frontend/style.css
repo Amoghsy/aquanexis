@@ -1,0 +1,182 @@
+.water-bg {
+  background:
+    radial-gradient(ellipse at 50% -10%, rgba(34, 211, 238, 0.16), transparent 55%),
+    radial-gradient(ellipse at 85% 20%, rgba(14, 165, 233, 0.12), transparent 45%),
+    linear-gradient(180deg, #04192e 0%, #031326 48%, #020b18 100%);
+}
+
+.water-caustics {
+  position: absolute;
+  inset: -20% -10% auto -10%;
+  height: 65vh;
+  background:
+    repeating-linear-gradient(
+      115deg,
+      rgba(56, 189, 248, 0.045) 0px,
+      rgba(56, 189, 248, 0.045) 28px,
+      transparent 28px,
+      transparent 84px
+    ),
+    repeating-linear-gradient(
+      65deg,
+      rgba(45, 212, 191, 0.035) 0px,
+      rgba(45, 212, 191, 0.035) 22px,
+      transparent 22px,
+      transparent 76px
+    );
+  mask-image: radial-gradient(ellipse at 50% 0%, black 15%, transparent 72%);
+  -webkit-mask-image: radial-gradient(ellipse at 50% 0%, black 15%, transparent 72%);
+  animation: causticShift 14s ease-in-out infinite alternate;
+}
+
+@keyframes causticShift {
+  0% {
+    transform: translateX(-2%) translateY(0) scale(1);
+    opacity: 0.75;
+  }
+  100% {
+    transform: translateX(2%) translateY(1.5%) scale(1.04);
+    opacity: 1;
+  }
+}
+
+.animate-pulse-slow {
+  animation: pulseSlow 8s ease-in-out infinite alternate;
+}
+
+@keyframes pulseSlow {
+  0% {
+    opacity: 0.65;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+/* Rising micro-bubbles */
+.bubbles {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.bubble {
+  position: absolute;
+  bottom: -40px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 30% 30%, rgba(224, 242, 254, 0.55), rgba(34, 211, 238, 0.12) 60%, transparent 100%);
+  border: 1px solid rgba(125, 211, 252, 0.22);
+  animation: rise linear infinite;
+}
+
+.b1 { left: 8%;  width: 10px; height: 10px; animation-duration: 14s; animation-delay: 0s; }
+.b2 { left: 19%; width: 16px; height: 16px; animation-duration: 19s; animation-delay: 3s; }
+.b3 { left: 31%; width: 8px;  height: 8px;  animation-duration: 12s; animation-delay: 6s; }
+.b4 { left: 46%; width: 14px; height: 14px; animation-duration: 17s; animation-delay: 1.5s; }
+.b5 { left: 58%; width: 20px; height: 20px; animation-duration: 22s; animation-delay: 4s; }
+.b6 { left: 71%; width: 9px;  height: 9px;  animation-duration: 13s; animation-delay: 7s; }
+.b7 { left: 83%; width: 15px; height: 15px; animation-duration: 18s; animation-delay: 2s; }
+.b8 { left: 92%; width: 11px; height: 11px; animation-duration: 15s; animation-delay: 5s; }
+
+@keyframes rise {
+  0% {
+    transform: translateY(0) translateX(0) scale(0.9);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.45;
+  }
+  50% {
+    transform: translateY(-50vh) translateX(14px) scale(1);
+    opacity: 0.35;
+  }
+  88% {
+    opacity: 0.25;
+  }
+  100% {
+    transform: translateY(-108vh) translateX(-10px) scale(1.1);
+    opacity: 0;
+  }
+}
+
+/* Layered bottom SVG waves */
+.wave-container {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 150px;
+  overflow: hidden;
+}
+
+.wave {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 200%;
+  height: 140px;
+}
+
+.wave-back {
+  animation: waveDrift 22s linear infinite;
+}
+
+.wave-mid {
+  animation: waveDriftReverse 16s linear infinite;
+}
+
+.wave-front {
+  animation: waveDrift 12s linear infinite;
+}
+
+@keyframes waveDrift {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+@keyframes waveDriftReverse {
+  0% { transform: translateX(-50%); }
+  100% { transform: translateX(0); }
+}
+
+.glass-card {
+  background: rgba(6, 23, 44, 0.72);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(56, 189, 248, 0.2);
+  box-shadow: 0 12px 32px -12px rgba(2, 8, 23, 0.78);
+}
+
+.spin-slow {
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Custom thin scrollbar for telemetry table */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(6, 23, 44, 0.65);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(56, 189, 248, 0.35);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(56, 189, 248, 0.6);
+}

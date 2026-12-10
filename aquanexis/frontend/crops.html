@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AquaNexis — Crop & Irrigation Advisor</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <style>
+    .agro-bg {
+      background:
+        radial-gradient(ellipse at 18% -5%, rgba(16, 185, 129, 0.22), transparent 52%),
+        radial-gradient(ellipse at 85% 12%, rgba(245, 158, 11, 0.14), transparent 46%),
+        radial-gradient(ellipse at 50% 100%, rgba(5, 150, 105, 0.16), transparent 55%),
+        linear-gradient(180deg, #041c15 0%, #051611 52%, #030e0b 100%);
+    }
+
+    .agro-card {
+      background: rgba(6, 28, 21, 0.72);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(52, 211, 153, 0.2);
+      box-shadow: 0 12px 32px -12px rgba(2, 12, 8, 0.8);
+    }
+
+    .agro-grid-pattern {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(52, 211, 153, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(52, 211, 153, 0.03) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: radial-gradient(ellipse at 50% 25%, black 20%, transparent 80%);
+      -webkit-mask-image: radial-gradient(ellipse at 50% 25%, black 20%, transparent 80%);
+    }
+
+    .agro-wave-container {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 140px;
+      overflow: hidden;
+    }
+
+    .agro-wave {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 200%;
+      height: 130px;
+    }
+
+    .agro-wave-1 { animation: agroDrift 24s linear infinite; }
+    .agro-wave-2 { animation: agroDriftRev 17s linear infinite; }
+
+    @keyframes agroDrift {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    @keyframes agroDriftRev {
+      0% { transform: translateX(-50%); }
+      100% { transform: translateX(0); }
+    }
+
+    .spin-slow {
+      animation: spin 0.9s linear infinite;
+    }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body class="agro-bg text-stone-100 min-h-screen antialiased selection:bg-emerald-500/30">
+  <!-- Agricultural Botanical Background -->
+  <div class="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
+    <div class="agro-grid-pattern"></div>
+    <div class="absolute -top-36 -left-36 w-[32rem] h-[32rem] bg-emerald-500/15 rounded-full blur-3xl"></div>
+    <div class="absolute top-1/4 -right-36 w-[28rem] h-[28rem] bg-amber-500/10 rounded-full blur-3xl"></div>
+
+    <!-- Rolling hillside / irrigation contour waves -->
+    <div class="agro-wave-container" aria-hidden="true">
+      <svg class="agro-wave agro-wave-1" viewBox="0 0 1440 160" preserveAspectRatio="none">
+        <path fill="rgba(16, 185, 129, 0.14)" d="M0,80 C240,130 480,30 720,80 C960,130 1200,30 1440,80 L1440,160 L0,160 Z"></path>
+      </svg>
+      <svg class="agro-wave agro-wave-2" viewBox="0 0 1440 160" preserveAspectRatio="none">
+        <path fill="rgba(245, 158, 11, 0.08)" d="M0,104 C320,54 640,144 960,92 C1180,58 1340,118 1440,96 L1440,160 L0,160 Z"></path>
+      </svg>
+    </div>
+  </div>
+
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <!-- Dashboard Mode Switcher -->
+    <nav class="flex items-center justify-between gap-3 flex-wrap">
+      <div class="inline-flex p-1 rounded-xl bg-emerald-950/80 border border-emerald-500/25 backdrop-blur-md">
+        <a href="index.html" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-stone-300 hover:text-cyan-300 hover:bg-cyan-500/10 font-medium text-xs transition">
+          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 2.25c-4.5 5.4-7.5 9.15-7.5 12.75a7.5 7.5 0 0015 0c0-3.6-3-7.35-7.5-12.75z" />
+          </svg>
+          <span>Drinking Water Monitor</span>
+        </a>
+        <a href="crops.html" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-emerald-500 text-emerald-950 font-semibold text-xs shadow-sm">
+          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.332A48.36 48.36 0 0012 9.75c-2.551 0-5.056.2-7.5.582V21M3 21h18M12 6.75h.008v.008H12V6.75z" />
+          </svg>
+          <span>Crop &amp; Irrigation Advisor</span>
+        </a>
+      </div>
+    </nav>
+
+    <!-- Header & Live Status Bar -->
+    <header class="agro-card rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-400 to-amber-500 flex items-center justify-center shadow-lg shadow-emerald-500/20 shrink-0">
+          <svg class="w-6 h-6 text-emerald-950" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3c-3 4-6 7.5-6 11a6 6 0 0012 0c0-3.5-3-7-6-11z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 11v7m0-4l3-2m-3 3l-3-2" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white">AquaNexis Agro-Telemetry</h1>
+            <span class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+              FAO Irrigation Guidelines
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-emerald-200/75">Live ESP32 Salinity (EC), Turbidity &amp; pH Crop Recommendation Engine</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-950/90 border border-emerald-800/70 text-xs font-medium">
+          <span id="connection-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="connection-text" class="text-stone-300">Connecting...</span>
+        </div>
+
+        <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-950/90 border border-emerald-800/70 text-xs">
+          <span class="text-emerald-300/70">AI:</span>
+          <span id="inference-badge" class="font-mono text-amber-300">--</span>
+        </div>
+
+        <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-950/90 border border-emerald-800/70 text-xs">
+          <span class="text-emerald-300/70">Sync:</span>
+          <span id="last-sync" class="text-stone-200 font-medium">--</span>
+        </div>
+
+        <button id="refresh-btn" type="button" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-emerald-950 font-semibold text-xs transition cursor-pointer shadow-md shadow-emerald-500/20">
+          <svg id="refresh-icon" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span>Refresh Now</span>
+          <span id="poll-countdown" class="px-1.5 py-0.5 rounded bg-emerald-950/20 font-mono text-[11px]">16s</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Irrigation Suitability Hero Card -->
+    <section id="hero-card" class="agro-card rounded-2xl p-5 sm:p-6 transition-all duration-300">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+        <div class="space-y-2.5 flex-1">
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <span class="text-xs uppercase tracking-wider font-semibold text-emerald-300/80">Irrigation Water Suitability</span>
+            <span id="grade-badge" class="text-xs font-bold px-3 py-0.5 rounded-full bg-emerald-900/70 text-emerald-200 border border-emerald-600/40">
+              EVALUATING...
+            </span>
+            <span id="dry-air-pill" class="hidden text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">
+              Dry-Air Probe Notice
+            </span>
+          </div>
+          <h2 id="hero-title" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+            Analyzing Field Irrigation Water...
+          </h2>
+          <p id="hero-summary" class="text-sm sm:text-base text-stone-200/90 max-w-3xl leading-relaxed">
+            Fetching live ESP32 telemetry and computing FAO salinity &amp; crop recommendations.
+          </p>
+        </div>
+
+        <!-- 4 Live Agro Metrics Strip -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-3 shrink-0 lg:w-80">
+          <div class="rounded-xl bg-emerald-950/75 border border-emerald-700/40 p-3">
+            <p class="text-[11px] uppercase tracking-wider text-emerald-300/70 font-semibold">Salinity (EC)</p>
+            <p class="mt-0.5 text-xl font-bold text-amber-300 tabular-nums"><span id="ec-value">--</span> <span class="text-xs font-normal text-stone-400">dS/m</span></p>
+          </div>
+          <div class="rounded-xl bg-emerald-950/75 border border-emerald-700/40 p-3">
+            <p class="text-[11px] uppercase tracking-wider text-emerald-300/70 font-semibold">TDS</p>
+            <p class="mt-0.5 text-xl font-bold text-white tabular-nums"><span id="tds-value">--</span> <span class="text-xs font-normal text-stone-400">ppm</span></p>
+          </div>
+          <div class="rounded-xl bg-emerald-950/75 border border-emerald-700/40 p-3">
+            <p class="text-[11px] uppercase tracking-wider text-emerald-300/70 font-semibold">Turbidity</p>
+            <p class="mt-0.5 text-xl font-bold text-white tabular-nums"><span id="turbidity-value">--</span> <span class="text-xs font-normal text-stone-400">NTU</span></p>
+          </div>
+          <div class="rounded-xl bg-emerald-950/75 border border-emerald-700/40 p-3">
+            <p class="text-[11px] uppercase tracking-wider text-emerald-300/70 font-semibold">pH <span id="ph-source-tag" class="lowercase text-[10px] text-emerald-400"></span></p>
+            <p class="mt-0.5 text-xl font-bold text-white tabular-nums"><span id="ph-value">--</span></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dry air alert banner -->
+      <div id="dry-air-banner" class="hidden mt-4 rounded-xl bg-amber-500/10 border border-amber-500/35 px-4 py-3 text-xs sm:text-sm text-amber-200 flex items-start gap-2.5">
+        <svg class="w-5 h-5 text-amber-400 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+        </svg>
+        <span>Both <strong>TDS (0.0 ppm)</strong> and <strong>Turbidity (0.0 NTU)</strong> read zero. Submerge the probes in your irrigation source or use the What-If Simulator below to preview crop recommendations.</span>
+      </div>
+    </section>
+
+    <!-- Recommended Crops Grid & Advisory Sidebar -->
+    <section class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+      <!-- Recommended Crops Grid -->
+      <div class="xl:col-span-8 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base sm:text-lg font-bold text-white">Recommended Crops for Current Water</h3>
+            <p class="text-xs text-emerald-200/70">Matched to live EC salinity, turbidity, and pH using FAO guidelines</p>
+          </div>
+          <span id="crop-count-badge" class="text-xs font-mono px-2.5 py-1 rounded-lg bg-emerald-950/90 border border-emerald-700/50 text-emerald-300">0 crops</span>
+        </div>
+
+        <div id="recommended-crops-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="agro-card rounded-2xl p-5 text-sm text-stone-400 sm:col-span-2">
+            Loading crop recommendations...
+          </div>
+        </div>
+      </div>
+
+      <!-- Crops to Avoid & Soil/Emitter Advisory -->
+      <div class="xl:col-span-4 space-y-4">
+        <div class="agro-card rounded-2xl p-5 space-y-4">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-rose-500/15 border border-rose-500/30 flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4 text-rose-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
+              </svg>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-white">Crops to Avoid</h3>
+              <p class="text-[11px] text-stone-400">Sensitive to current salinity / pH</p>
+            </div>
+          </div>
+
+          <ul id="avoid-crops-list" class="space-y-2 text-xs text-stone-300">
+            <li class="px-3 py-2 rounded-xl bg-emerald-950/60 border border-emerald-800/40 text-stone-400">Evaluating...</li>
+          </ul>
+        </div>
+
+        <div class="agro-card rounded-2xl p-5 space-y-3">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4 text-amber-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+              </svg>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-white">Soil &amp; Drip Emitter Advisory</h3>
+              <p class="text-[11px] text-stone-400">Filtration &amp; salinization guidance</p>
+            </div>
+          </div>
+
+          <p id="emitter-advisory-text" class="text-xs leading-relaxed text-stone-300 rounded-xl bg-emerald-950/60 border border-emerald-800/40 p-3">
+            No clogging or severe salinity hazards detected.
+          </p>
+        </div>
+
+        <!-- EC Salinity Trend Mini Chart -->
+        <div class="agro-card rounded-2xl p-5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-white">Salinity EC Trend (dS/m)</h3>
+            <span class="text-[11px] font-mono text-amber-300">FAO 0.7 / 2.3</span>
+          </div>
+          <div class="h-40">
+            <canvas id="ec-chart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Crop "What-If" Simulator -->
+    <section class="agro-card rounded-2xl p-5 sm:p-6 space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold text-white">Interactive Crop &amp; Irrigation Simulator</h3>
+          <p class="text-xs text-emerald-200/75">Test how crop recommendations shift across different salinity, turbidity, and pH conditions</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" data-preset="canal" class="preset-btn text-xs px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition cursor-pointer">
+            Fresh Canal / Rainwater
+          </button>
+          <button type="button" data-preset="borewell" class="preset-btn text-xs px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition cursor-pointer">
+            Moderate Borewell Water
+          </button>
+          <button type="button" data-preset="saline" class="preset-btn text-xs px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 transition cursor-pointer">
+            Saline Groundwater
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div class="space-y-1.5">
+          <div class="flex justify-between items-center text-xs">
+            <label for="sim-tds-num" class="font-medium text-stone-200">TDS (ppm) <span id="sim-ec-preview" class="text-amber-300 font-mono ml-1">(EC 0.60 dS/m)</span></label>
+            <input id="sim-tds-num" type="number" min="0" max="4000" step="1" value="385" class="w-24 px-2 py-1 rounded-lg bg-emerald-950 border border-emerald-700/60 text-right font-mono text-white text-xs focus:outline-none focus:border-emerald-400" />
+          </div>
+          <input id="sim-tds-range" type="range" min="0" max="3500" step="10" value="385" class="w-full accent-emerald-400 cursor-pointer" />
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex justify-between items-center text-xs">
+            <label for="sim-turb-num" class="font-medium text-stone-200">Turbidity (NTU)</label>
+            <input id="sim-turb-num" type="number" min="0" max="50" step="0.5" value="2.0" class="w-24 px-2 py-1 rounded-lg bg-emerald-950 border border-emerald-700/60 text-right font-mono text-white text-xs focus:outline-none focus:border-emerald-400" />
+          </div>
+          <input id="sim-turb-range" type="range" min="0" max="50" step="0.5" value="2.0" class="w-full accent-emerald-400 cursor-pointer" />
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex justify-between items-center text-xs">
+            <label for="sim-ph-num" class="font-medium text-stone-200">pH Level</label>
+            <input id="sim-ph-num" type="number" min="0" max="14" step="0.1" value="7.0" class="w-24 px-2 py-1 rounded-lg bg-emerald-950 border border-emerald-700/60 text-right font-mono text-white text-xs focus:outline-none focus:border-emerald-400" />
+          </div>
+          <input id="sim-ph-range" type="range" min="0" max="14" step="0.1" value="7.0" class="w-full accent-emerald-400 cursor-pointer" />
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <button id="sim-submit-btn" type="button" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-amber-500 hover:from-emerald-400 hover:to-amber-400 text-emerald-950 font-bold text-sm transition cursor-pointer shadow-lg shadow-emerald-500/20">
+          Simulate Crop Recommendations
+        </button>
+      </div>
+
+      <!-- Simulator Output -->
+      <div id="sim-output" class="hidden space-y-4 pt-2 border-t border-emerald-800/50">
+        <div id="sim-banner" class="rounded-xl p-4 border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <span id="sim-grade" class="font-bold text-sm uppercase tracking-wide">--</span>
+            <p id="sim-summary" class="text-xs text-stone-200 mt-1">--</p>
+          </div>
+          <span id="sim-source" class="font-mono text-[11px] opacity-80 shrink-0">--</span>
+        </div>
+
+        <div id="sim-crops-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+    </section>
+  </div>
+
+  <script src="crops.js"></script>
+</body>
+</html>
