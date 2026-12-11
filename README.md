@@ -18,6 +18,16 @@ IoT water quality monitoring system combining an ESP32 sensor node, ThingSpeak c
         └── style.css
 ```
 
+## System Design & Connection Diagram
+
+### System Architecture
+
+![AquaNexis System Design](./Aquanexis%20System%20Design%20Image.png)
+
+### Hardware Connection Diagram
+
+![AquaNexis Connection Diagram](./Aquanexis%20Connection%20diagram.png)
+
 ## Hardware & Firmware (`aquanexis.ino`)
 
 - **Microcontroller:** ESP32 (12-bit ADC, `ADC_11db` attenuation)

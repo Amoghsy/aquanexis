@@ -2,6 +2,7 @@ import json
 import logging
 import os
 import re
+from datetime import datetime, timezone
 from typing import Optional
 
 import httpx
@@ -62,6 +63,8 @@ class PotabilityResponse(BaseModel):
     reason: str
     inference_source: str
     recorded_at: Optional[str] = None
+    esp32_online: bool = False
+    seconds_since_last_seen: Optional[int] = None
     debug_error: Optional[str] = None
 
 
@@ -85,6 +88,8 @@ class CropAdvisorResponse(BaseModel):
     emitter_advisory: Optional[str] = None
     inference_source: str
     recorded_at: Optional[str] = None
+    esp32_online: bool = False
+    seconds_since_last_seen: Optional[int] = None
     debug_error: Optional[str] = None
 
 
@@ -202,6 +207,27 @@ async def fetch_latest_thingspeak() -> dict:
         raise HTTPException(status_code=404, detail="No sensor entries found in ThingSpeak channel yet")
 
     return data
+
+
+ONLINE_THRESHOLD_SECONDS = 45  # ESP32 uploads every 16s; allow ~2 missed cycles before marking offline
+
+
+def check_esp32_status(created_at_iso: Optional[str]) -> dict:
+    if not created_at_iso:
+        return {"esp32_online": False, "seconds_since_last_seen": None}
+
+    try:
+        last_seen = datetime.fromisoformat(created_at_iso.replace("Z", "+00:00"))
+    except ValueError:
+        return {"esp32_online": False, "seconds_since_last_seen": None}
+
+    now_utc = datetime.now(timezone.utc)
+    age_seconds = max(0, int((now_utc - last_seen).total_seconds()))
+
+    return {
+        "esp32_online": age_seconds <= ONLINE_THRESHOLD_SECONDS,
+        "seconds_since_last_seen": age_seconds,
+    }
 
 
 def extract_live_sensors(feed: dict) -> tuple[float, float, float, str]:
@@ -389,6 +415,7 @@ def health_check():
 @app.get("/api/potability/live", response_model=PotabilityResponse)
 async def check_live_water_potability():
     feed = await fetch_latest_thingspeak()
+    device_status = check_esp32_status(feed.get("created_at"))
     tds, turbidity, ph, ph_source = extract_live_sensors(feed)
     verdict = evaluate_potability(tds=tds, turbidity=turbidity, ph=ph)
 
@@ -402,6 +429,8 @@ async def check_live_water_potability():
         reason=verdict["reason"],
         inference_source=verdict["inference_source"],
         recorded_at=feed.get("created_at"),
+        esp32_online=device_status["esp32_online"],
+        seconds_since_last_seen=device_status["seconds_since_last_seen"],
         debug_error=verdict.get("debug_error"),
     )
 
@@ -409,6 +438,7 @@ async def check_live_water_potability():
 @app.get("/api/crops/live", response_model=CropAdvisorResponse)
 async def check_live_crop_recommendations():
     feed = await fetch_latest_thingspeak()
+    device_status = check_esp32_status(feed.get("created_at"))
     tds, turbidity, ph, ph_source = extract_live_sensors(feed)
     verdict = evaluate_crops(tds=tds, turbidity=turbidity, ph=ph)
 
@@ -425,6 +455,8 @@ async def check_live_crop_recommendations():
         emitter_advisory=verdict.get("emitter_advisory"),
         inference_source=verdict["inference_source"],
         recorded_at=feed.get("created_at"),
+        esp32_online=device_status["esp32_online"],
+        seconds_since_last_seen=device_status["seconds_since_last_seen"],
         debug_error=verdict.get("debug_error"),
     )
 

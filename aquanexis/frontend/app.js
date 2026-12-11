@@ -79,14 +79,20 @@ function formatShortTime(isoStr) {
   return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
-function setConnectionStatus(online) {
+function setConnectionStatus(online, secondsSinceLastSeen = null) {
   if (online) {
     els.connectionDot.className = "w-2 h-2 rounded-full bg-emerald-400";
-    els.connectionText.textContent = "Online";
+    els.connectionText.textContent =
+      secondsSinceLastSeen !== null
+        ? `ESP32 Online (${secondsSinceLastSeen}s ago)`
+        : "ESP32 Online";
     els.connectionText.className = "text-emerald-300";
   } else {
     els.connectionDot.className = "w-2 h-2 rounded-full bg-rose-500";
-    els.connectionText.textContent = "Offline";
+    els.connectionText.textContent =
+      secondsSinceLastSeen !== null
+        ? `ESP32 Offline (Last seen ${secondsSinceLastSeen}s ago)`
+        : "ESP32 Offline";
     els.connectionText.className = "text-rose-300";
   }
 }
@@ -104,7 +110,7 @@ function setBadge(el, text, tone) {
 
 function updateLiveUI(data) {
   latestLiveData = data;
-  setConnectionStatus(true);
+  setConnectionStatus(Boolean(data.esp32_online), data.seconds_since_last_seen ?? null);
   els.inferenceBadge.textContent = data.inference_source || "--";
   els.lastSync.textContent = formatTimestamp(data.recorded_at);
 
